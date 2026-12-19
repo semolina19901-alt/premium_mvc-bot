@@ -63,11 +63,12 @@ async function showUserList(ctx, page, edit = false) {
   else      await ctx.reply(text, opts);
 }
 
-// Resolve the public base URL for the web studio.
-// Priority: APP_BASE_URL env → bot webhook host → http://localhost:<PORT>.
+// Resolve this server's public root URL (no trailing slash).
+// Priority: APP_BASE_URL/PUBLIC_URL env → bot webhook host → PaaS hostname →
+// LAN address → http://localhost:<PORT>.
 async function resolveAppBaseUrl(ctx) {
-  const explicit = process.env.APP_BASE_URL;
-  if (explicit) return explicit.replace(/\/$/, '');
+  const explicit = process.env.APP_BASE_URL || process.env.PUBLIC_URL || process.env.BASE_URL;
+  if (explicit) return explicit.replace(/\/+$/, '');
 
   try {
     const info = await ctx.telegram.getWebhookInfo();
@@ -77,7 +78,32 @@ async function resolveAppBaseUrl(ctx) {
     }
   } catch (_e) { /* fall through */ }
 
-  const port = Number(process.env.port || process.env.PORT || 3004);
+  const env = process.env;
+  const hosted =
+    env.RENDER_EXTERNAL_URL ||
+    (env.RAILWAY_PUBLIC_DOMAIN && `https://${env.RAILWAY_PUBLIC_DOMAIN}`) ||
+    env.RAILWAY_STATIC_URL ||
+    (env.KOYEB_PUBLIC_DOMAIN && `https://${env.KOYEB_PUBLIC_DOMAIN}`) ||
+    (env.FLY_APP_NAME && `https://${env.FLY_APP_NAME}.fly.dev`) ||
+    (env.HEROKU_APP_NAME && `https://${env.HEROKU_APP_NAME}.herokuapp.com`) ||
+    (env.VERCEL_URL && `https://${env.VERCEL_URL}`) ||
+    (env.WEBSITE_HOSTNAME && `https://${env.WEBSITE_HOSTNAME}`) ||
+    (env.PUBLIC_DOMAIN && `https://${env.PUBLIC_DOMAIN}`) ||
+    (env.DOMAIN && `https://${env.DOMAIN}`);
+  if (hosted) return String(hosted).replace(/\/+$/, '');
+
+  const port = Number(env.port || env.PORT || 3004);
+
+  // LAN address — reachable from a phone on the same network.
+  try {
+    const os = require('os');
+    for (const list of Object.values(os.networkInterfaces() || {})) {
+      for (const ni of list || []) {
+        if (ni.family === 'IPv4' && !ni.internal) return `http://${ni.address}:${port}`;
+      }
+    }
+  } catch (_e) { /* ignore */ }
+
   return `http://localhost:${port}`;
 }
 
@@ -94,8 +120,8 @@ module.exports = (bot) => {
   bot.hears('🎬 Upload Video', async (ctx) => {
     if (!adminGuard(ctx)) return;
     try {
-      const base = process.env.APP_BASE_URL || await resolveAppBaseUrl(ctx);
-      const url = `${base.replace(/\/$/, '')}/app`;
+      const base = await resolveAppBaseUrl(ctx);
+      const url = `${base.replace(/\/+$/, '')}/app`;
       const msg =
         `🎬 *Video Upload Studio*\n\n` +
         `Open the web studio to upload videos of *any size* straight to cloud storage.\n\n` +
@@ -103,7 +129,7 @@ module.exports = (bot) => {
         `✅ Live progress per file\n` +
         `✅ Browse, preview and delete existing videos\n` +
         `✅ No Telegram size limits\n\n` +
-        `👉 [Open Studio](${url})`;
+        `👉 ${url}`;
       await ctx.reply(msg, { parse_mode: 'Markdown', disable_web_page_preview: false });
     } catch (err) {
       if (err?.response?.error_code === 403) return;
