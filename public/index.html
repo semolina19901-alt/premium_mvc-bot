@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#07080a" />
+  <title>Media Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/app/styles.css" />
+  <script>
+    // Apply the saved theme before first paint so there is no flash.
+    (function () {
+      try {
+        var saved = localStorage.getItem('media-studio-theme');
+        document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+</head>
+<body>
+  <div class="app">
+    <!-- Desktop sidebar (>= 901px) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+            <path d="M7 4.5v15M17 4.5v15M2.5 9.5h19M2.5 14.5h19" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Rex media studio</span>
+          <span class="brand-sub">Video Library</span>
+        </span>
+      </div>
+      <div class="nav-section">Menu</div>
+      <nav class="sidebar-nav" id="sidebarNav" aria-label="Primary"></nav>
+      <div class="sidebar-foot">
+        <p class="foot-note">Uploads stream straight to cloud storage — no size limit.</p>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="mobile-brand" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+              <path d="M7 4.5v15M17 4.5v15M2.5 9.5h19M2.5 14.5h19" />
+            </svg>
+          </span>
+          <h1 class="page-title" id="pageTitle">Gallery</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="theme-switch" id="themeSwitch" role="group" aria-label="Colour theme"></div>
+        </div>
+      </header>
+
+      <main class="content" id="view" aria-live="polite"></main>
+    </div>
+
+    <!-- Mobile bottom nav (<= 900px) -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Primary"></nav>
+  </div>
+
+  <noscript>
+    <div class="noscript">This page needs JavaScript enabled.</div>
+  </noscript>
+
+  <script type="module" src="/app/js/app.js"></script>
+</body>
+</html>
